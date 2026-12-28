@@ -2,7 +2,8 @@ import genToken from "../config/token.js";
 import { adminAuth } from "../config/firebaseAdmin.js";
 import User from "../models/user.model.js";
 
-const isProd = process.env.NODE_ENV === "production";
+const isProd = process.env.NODE_ENV === "production" || Boolean(process.env.RENDER);
+
 
 export const cookieOptions = {
   httpOnly: true,
