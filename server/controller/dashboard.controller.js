@@ -2,6 +2,8 @@ import Interview from "../models/interview.model.js";
 import Schedule from "../models/schedule.model.js";
 import DailySubmission from "../models/dailySubmission.model.js";
 import CompanyRun from "../models/companyRun.model.js";
+import DsaAttempt from "../models/dsaAttempt.model.js";
+import { buildInsights } from "../services/insights.service.js";
 import { summarizeRun } from "../services/rounds.service.js";
 import { loadPlanState } from "../services/dsaPlan.service.js";
 import { buildActivity, dateKey, getPracticeCounts } from "../services/streak.service.js";
@@ -58,8 +60,10 @@ export const getDashboard = async (req, res) => {
     const activeRun = await CompanyRun.findOne({ userId: req.userId, status: "active" }).sort({ updatedAt: -1 }).lean();
 
     const dsa = await loadPlanState(req.userId, today);
+    const attempts = await DsaAttempt.find({ userId: req.userId }).sort({ createdAt: -1 }).limit(500).select("problemId score").lean();
 
     return res.json({
+      insights: buildInsights(completed.slice(0, 10), attempts),
       dsaPlan: dsa
         ? {
             name: dsa.plan.name,

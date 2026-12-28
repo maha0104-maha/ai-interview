@@ -35,7 +35,7 @@ function History() {
       <Navbar />
       <div className="max-w-4xl mx-auto px-4 pt-10 pb-16">
         <h1 className="text-3xl font-bold text-gray-800">Interview History</h1>
-        <p className="text-gray-500 mt-1 mb-6">Your last 100 interviews.</p>
+        <p className="text-gray-500 mt-1 mb-6">Your last 100 interviews. Click one to reopen its report.</p>
 
         {error && <p className="text-red-500 text-sm mb-4">{error}</p>}
         {loading && <p className="text-gray-400">Loading...</p>}
@@ -55,7 +55,11 @@ function History() {
         {items.length > 0 && (
           <div className="bg-white rounded-3xl border border-gray-200 shadow-sm divide-y divide-gray-100">
             {items.map((i) => (
-              <div key={i.id} className="p-5 flex items-center justify-between gap-4">
+              <div
+                key={i.id}
+                onClick={() => i.status === "completed" && navigate(`/history/${i.id}`)}
+                className={`p-5 flex items-center justify-between gap-4 ${i.status === "completed" ? "cursor-pointer hover:bg-gray-50" : ""}`}
+              >
                 <div className="min-w-0">
                   <p className="font-medium text-gray-800 truncate">{modeLabel(i.mode, i.domain)}</p>
                   <p className="text-xs text-gray-400 mt-1">

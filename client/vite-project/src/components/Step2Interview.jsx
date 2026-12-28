@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { motion } from "motion/react";
 import { FaMicrophone, FaStop } from "react-icons/fa";
+import { useSelector } from "react-redux";
 import femaleVideo from "../assets/Videos/female-ai.mp4";
+import maleVideo from "../assets/Videos/male-ai.mp4";
 import Timer from "./Timer";
 import { ServerUrl } from "../config";
 
@@ -57,6 +59,8 @@ function Step2Interview({ interviewData, onFinish }) {
     followUpTime = 90,
   } = interviewData || {};
   const isDsa = mode === "DSA";
+  const { userData } = useSelector((state) => state.user);
+  const interviewer = userData?.settings?.interviewer === "male" ? "male" : "female";
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answer, setAnswer] = useState("");
@@ -68,6 +72,7 @@ function Step2Interview({ interviewData, onFinish }) {
   const [timeLeft, setTimeLeft] = useState(questions[0]?.timeLimit || 60);
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
+  const [micReady, setMicReady] = useState(true); // false when the server has no Whisper key
   const [error, setError] = useState("");
   const [finishing, setFinishing] = useState(false);
   const [finishError, setFinishError] = useState(false);
@@ -116,7 +121,7 @@ function Step2Interview({ interviewData, onFinish }) {
   const playServerVoice = async (text, id) => {
     const res = await axios.post(
       ServerUrl + "/api/interview/speak",
-      { text, gender: "female" },
+      { text, gender: interviewer },
       { withCredentials: true, responseType: "arraybuffer", timeout: 20000 }
     );
     if (id !== speechIdRef.current) return;
@@ -249,6 +254,19 @@ function Step2Interview({ interviewData, onFinish }) {
     setCurrentIndex((i) => i + 1);
   };
 
+  /* ---------- Is voice input set up on the server? ---------- */
+  useEffect(() => {
+    const check = async () => {
+      try {
+        const res = await axios.get(ServerUrl + "/api/interview/voice-status", { withCredentials: true });
+        setMicReady(Boolean(res.data?.transcription?.configured));
+      } catch {
+        // if the check fails, leave the mic enabled and let the real request report any problem
+      }
+    };
+    check();
+  }, []);
+
   /* ---------- Ask each question ---------- */
   useEffect(() => {
     if (!question) return;
@@ -346,6 +364,9 @@ function Step2Interview({ interviewData, onFinish }) {
         withCredentials: true,
         timeout: 40000,
       });
+      if (res.data.noSpeech) {
+        setError("We could not hear anything. Move closer to the microphone and try again, or type your answer.");
+      }
       return res.data.text || "";
     } catch (err) {
       setError(err.response?.data?.message || "Could not transcribe your voice. Please type your answer.");
@@ -538,7 +559,7 @@ function Step2Interview({ interviewData, onFinish }) {
           <div className="w-full max-w-md rounded-2xl overflow-hidden shadow-xl">
             <video
               ref={videoRef}
-              src={femaleVideo}
+              src={interviewer === "male" ? maleVideo : femaleVideo}
               muted
               loop
               playsInline
@@ -665,6 +686,9 @@ function Step2Interview({ interviewData, onFinish }) {
             )}
           </div>
 
+          {!micReady && (
+            <p className="text-amber-600 text-sm mt-3">Voice input is not set up on the server yet, so please type your answers.</p>
+          )}
           {recording && (
             <p className="text-red-500 text-sm mt-3">Recording... speak your answer, then click the square to stop.</p>
           )}
@@ -681,7 +705,8 @@ function Step2Interview({ interviewData, onFinish }) {
               type="button"
               whileTap={{ scale: 0.9 }}
               onClick={toggleMic}
-              disabled={!canAnswer || transcribing}
+              disabled={!canAnswer || transcribing || !micReady}
+              title={micReady ? undefined : "Voice input is not set up on the server. Please type your answer."}
               className={`w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center rounded-full text-white shadow-lg disabled:opacity-50 cursor-pointer ${
                 recording ? "bg-red-500 animate-pulse" : "bg-black"
               }`}

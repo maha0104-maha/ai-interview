@@ -17,6 +17,12 @@ const userSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    settings: {
+      interviewer: { type: String, enum: ["female", "male"], default: "female" },
+      defaultRole: { type: String, default: "" },
+      defaultExperience: { type: String, default: "" },
+      browserAlerts: { type: Boolean, default: false },
+    },
     credits: {
       type: Number,
       default: 100,

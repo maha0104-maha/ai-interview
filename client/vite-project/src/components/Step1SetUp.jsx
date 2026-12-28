@@ -27,8 +27,8 @@ const DOMAINS = [
 function Step1Setup({ onStart, initial }) {
   const { userData } = useSelector((state) => state.user);
   const dispatch = useDispatch();
-  const [role, setRole] = useState(initial?.role || "");
-  const [experience, setExperience] = useState(initial?.experience || "");
+  const [role, setRole] = useState(initial?.role || userData?.settings?.defaultRole || "");
+  const [experience, setExperience] = useState(initial?.experience || userData?.settings?.defaultExperience || "");
   const [mode, setMode] = useState(initial?.mode || "Technical");
   const [domain, setDomain] = useState(initial?.domain || DOMAINS[0]);
   const [fullInterview, setFullInterview] = useState(Boolean(initial?.fullInterview));

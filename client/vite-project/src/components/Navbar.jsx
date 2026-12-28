@@ -168,6 +168,12 @@ function Navbar() {
                     Interview History
                   </button>
                   <button
+                    onClick={() => go('/settings')}
+                    className="w-full text-left text-sm py-2 hover:text-black text-gray-600 cursor-pointer"
+                  >
+                    Settings
+                  </button>
+                  <button
                     onClick={handleLogout}
                     className="w-full text-left text-sm py-2 flex items-center gap-2 text-red-500 cursor-pointer"
                   >

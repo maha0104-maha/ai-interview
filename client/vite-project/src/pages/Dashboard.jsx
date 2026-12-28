@@ -474,6 +474,80 @@ function Dashboard() {
                 </div>
               </div>
 
+              {/* Insights: strengths and what to work on */}
+              {data.insights && (
+                <div className="bg-white rounded-3xl border border-gray-200 shadow-sm p-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="font-semibold text-gray-800">Your insights</h3>
+                    <span className="text-xs text-gray-400">Based on your last {data.insights.basedOn} interview{data.insights.basedOn > 1 ? "s" : ""}</span>
+                  </div>
+                  <div className="grid md:grid-cols-2 gap-8">
+                    <div>
+                      {data.insights.skills ? (
+                        <>
+                          <div className="space-y-3">
+                            {[
+                              ["Confidence", data.insights.skills.confidence],
+                              ["Communication", data.insights.skills.communication],
+                              ["Correctness", data.insights.skills.correctness],
+                            ].map(([label, value]) => (
+                              <div key={label}>
+                                <div className="flex justify-between text-sm text-gray-600 mb-1">
+                                  <span>{label}</span>
+                                  <span className="font-semibold">{value}/10</span>
+                                </div>
+                                <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+                                  <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${value * 10}%` }} />
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                          {data.insights.skills.weakest && (
+                            <p className="mt-4 text-sm bg-amber-50 border border-amber-100 text-amber-900 rounded-2xl p-3">
+                              <span className="font-semibold">Work on {data.insights.skills.weakest.label.toLowerCase()}.</span> {data.insights.skills.weakest.tip}
+                            </p>
+                          )}
+                        </>
+                      ) : (
+                        <p className="text-sm text-gray-400">Answer a few more questions to see your confidence, communication and correctness.</p>
+                      )}
+                    </div>
+                    <div className="space-y-5">
+                      {data.insights.modes.length > 0 && (
+                        <div>
+                          <p className="text-sm font-semibold text-gray-700 mb-2">Average by interview type</p>
+                          <div className="space-y-1.5">
+                            {data.insights.modes.map((m) => (
+                              <div key={m.mode} className="flex justify-between text-sm text-gray-600">
+                                <span>{modeLabel(m.mode)} <span className="text-gray-400">· {m.count}</span></span>
+                                <span className="font-semibold">{m.average}/10</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {data.insights.weakPatterns.length > 0 && (
+                        <div>
+                          <p className="text-sm font-semibold text-gray-700 mb-2">DSA patterns to practise</p>
+                          <div className="flex flex-wrap gap-2">
+                            {data.insights.weakPatterns.map((p) => (
+                              <button
+                                key={p.pattern}
+                                onClick={() => navigate("/dsa")}
+                                className="text-xs bg-amber-50 text-amber-800 px-3 py-1.5 rounded-full cursor-pointer"
+                                title={`${p.attempts} attempts, average ${p.average}/10`}
+                              >
+                                {p.pattern} · {p.average}/10
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* GitHub + portfolio */}
               <div className="grid lg:grid-cols-2 gap-6">
                 <GithubCard />
@@ -558,7 +632,11 @@ function Dashboard() {
                 ) : (
                   <div className="divide-y divide-gray-100">
                     {data.recent.map((i) => (
-                      <div key={i.id} className="py-3 flex items-center justify-between gap-4">
+                      <div
+                        key={i.id}
+                        onClick={() => navigate(`/history/${i.id}`)}
+                        className="py-3 flex items-center justify-between gap-4 cursor-pointer hover:bg-gray-50 -mx-2 px-2 rounded-xl"
+                      >
                         <div className="min-w-0">
                           <p className="font-medium text-gray-800 truncate">{modeLabel(i.mode, i.domain)}</p>
                           <p className="text-xs text-gray-400">

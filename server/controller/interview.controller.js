@@ -7,8 +7,8 @@ import CompanyRun from "../models/companyRun.model.js";
 import { getRoundConfig, PASS_SCORE } from "../config/companies.js";
 import { applyRoundResult } from "../services/rounds.service.js";
 import { askAi } from "../services/openRouter.service.js";
-import { synthesizeSpeech } from "../services/tts.service.js";
-import { transcribeAudio } from "../services/whisper.service.js";
+import { getTtsInfo, synthesizeSpeech } from "../services/tts.service.js";
+import { getWhisperInfo, transcribeAudio } from "../services/whisper.service.js";
 
 /* -------------------------------- constants -------------------------------- */
 // Credits are OFF while testing. To charge credits later, set CREDITS_ENABLED=true in server/.env
@@ -639,6 +639,52 @@ Follow-up answer: ${cleanAnswer}
 };
 
 /* ------------------------------ FINISH INTERVIEW ---------------------------- */
+// The report for one interview. Used right after finishing and when reopening an old interview.
+export const buildReport = (interview) => {
+  const total = interview.questions.length;
+  const sum = (key) => interview.questions.reduce((acc, q) => acc + (q[key] || 0), 0);
+  const avg = (key) => (total ? sum(key) / total : 0);
+
+  return {
+    mode: interview.mode,
+    domain: interview.domain,
+    company: interview.company || null,
+    role: interview.role,
+    createdAt: interview.createdAt,
+    durationMinutes: interview.durationMinutes || null,
+    finalScore: Number(avg("score").toFixed(1)),
+    confidence: Number(avg("confidence").toFixed(1)),
+    communication: Number(avg("communication").toFixed(1)),
+    correctness: Number(avg("correctness").toFixed(1)),
+    questionWiseScore: interview.questions.map((q) => ({
+      question: q.question,
+      answer: q.answer || "",
+      score: q.score || 0,
+      feedback: q.feedback || "",
+      confidence: q.confidence || 0,
+      communication: q.communication || 0,
+      correctness: q.correctness || 0,
+      followUp: q.followUp || "",
+      followUpAnswer: q.followUpAnswer || "",
+      followUpFeedback: q.followUpFeedback || "",
+    })),
+  };
+};
+
+// Reopen the report of any of your past interviews
+export const getReport = async (req, res) => {
+  try {
+    const interview = await Interview.findById(req.params.id).catch(() => null);
+    if (!interview || String(interview.userId) !== String(req.userId)) {
+      return res.status(404).json({ message: "Interview not found." });
+    }
+    return res.json({ ...buildReport(interview), completed: interview.status === "completed" });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: `Could not load the report: ${error.message}` });
+  }
+};
+
 export const finishInterview = async (req, res) => {
   try {
     const { interviewId } = req.body;
@@ -681,26 +727,7 @@ export const finishInterview = async (req, res) => {
     }
     await interview.save();
 
-    return res.status(200).json({
-      round,
-      company: interview.company || null,
-      mode: interview.mode,
-      domain: interview.domain,
-      finalScore: Number(finalScore.toFixed(1)),
-      confidence: Number(avg("confidence").toFixed(1)),
-      communication: Number(avg("communication").toFixed(1)),
-      correctness: Number(avg("correctness").toFixed(1)),
-      questionWiseScore: interview.questions.map((q) => ({
-        question: q.question,
-        score: q.score || 0,
-        feedback: q.feedback || "",
-        confidence: q.confidence || 0,
-        communication: q.communication || 0,
-        correctness: q.correctness || 0,
-        followUp: q.followUp || "",
-        followUpFeedback: q.followUpFeedback || "",
-      })),
-    });
+    return res.status(200).json({ round, ...buildReport(interview) });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ message: `Failed to finish interview: ${error.message}` });
@@ -719,9 +746,10 @@ export const speak = async (req, res) => {
       return res.status(400).json({ message: "Text is too long." });
     }
 
-    const audio = await synthesizeSpeech(text, req.body.gender);
+    const { audio, provider } = await synthesizeSpeech(text, req.body.gender);
     res.set({
       "Content-Type": "audio/mpeg",
+      "X-Voice-Provider": provider,
       "Content-Length": audio.length,
       "Cache-Control": "no-store",
     });
@@ -746,7 +774,7 @@ export const transcribe = async (req, res) => {
       prompt: typeof req.body.prompt === "string" ? req.body.prompt : "",
     });
 
-    return res.json({ text });
+    return res.json({ text, noSpeech: text.length === 0 });
   } catch (error) {
     if (error.code === "STT_NOT_CONFIGURED") {
       return res
@@ -756,4 +784,10 @@ export const transcribe = async (req, res) => {
     console.error("Whisper error:", error.message);
     return res.status(502).json({ message: "Could not transcribe your voice. Please try again or type your answer." });
   }
+};
+
+/* ------------------------------- VOICE STATUS ------------------------------- */
+// Lets the interview screen know which voice features are set up on the server.
+export const voiceStatus = (req, res) => {
+  return res.json({ speech: getTtsInfo(), transcription: getWhisperInfo() });
 };

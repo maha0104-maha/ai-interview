@@ -18,8 +18,15 @@ import roundsRouter from "./route/rounds.route.js";
 import resumeBuilderRouter from "./route/resumeBuilder.route.js";
 import notificationsRouter from "./route/notifications.route.js";
 import dsaRouter from "./route/dsa.route.js";
+import settingsRouter from "./route/settings.route.js";
 
 const app = express();
+
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+  res.set({ "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" });
+  next();
+});
 
 app.use(
   cors({
@@ -43,6 +50,7 @@ app.use("/api/rounds", roundsRouter);
 app.use("/api/resumes", resumeBuilderRouter);
 app.use("/api/notifications", notificationsRouter);
 app.use("/api/dsa", dsaRouter);
+app.use("/api/settings", settingsRouter);
 
 app.get("/", (req, res) => {
   return res.json({ message: "server started" });

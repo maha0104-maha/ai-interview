@@ -18,6 +18,9 @@ import ResumeBuilder from "./pages/ResumeBuilder";
 import ResumeEditor from "./pages/ResumeEditor";
 import DsaPractice from "./pages/DsaPractice";
 import DsaProblem from "./pages/DsaProblem";
+import InterviewReportPage from "./pages/InterviewReportPage";
+import Settings from "./pages/Settings";
+import NotFound from "./pages/NotFound";
 import { ServerUrl } from "./config";
 import "./App.css";
 
@@ -67,7 +70,9 @@ function App() {
       <Route path="/resume-builder/:id" element={userData ? <ResumeEditor /> : <Navigate to="/auth" replace />} />
       <Route path="/dsa" element={userData ? <DsaPractice /> : <Navigate to="/auth" replace />} />
       <Route path="/dsa/problem/:id" element={userData ? <DsaProblem /> : <Navigate to="/auth" replace />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="/history/:id" element={userData ? <InterviewReportPage /> : <Navigate to="/auth" replace />} />
+      <Route path="/settings" element={userData ? <Settings /> : <Navigate to="/auth" replace />} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }

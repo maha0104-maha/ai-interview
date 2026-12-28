@@ -1,4 +1,7 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { printHtml } from "../utils/resumeTemplates";
+import { buildReportHtml, reportTitle } from "../utils/reportHtml";
 
 function Bar({ label, value }) {
   return (
@@ -14,25 +17,38 @@ function Bar({ label, value }) {
   );
 }
 
-function Step3Report({ report }) {
+// embedded = shown inside a normal page (History), not as the full screen at the end of an interview
+function Step3Report({ report, backTo = "/", backLabel = "Back to Home", embedded = false }) {
   const navigate = useNavigate();
+  const [open, setOpen] = useState({});
 
   if (!report) {
     return <div className="p-10 text-center text-gray-500">No report available.</div>;
   }
 
-  const { mode, domain, finalScore, confidence, communication, correctness, questionWiseScore = [] } = report;
-  const title = mode === "DSA" ? "DSA Mock Test Report" : mode === "Domain" ? `${domain} Interview Report` : "Interview Report";
+  const { finalScore, confidence, communication, correctness, questionWiseScore = [] } = report;
+  const title = reportTitle(report);
+  const date = report.createdAt
+    ? new Date(report.createdAt).toLocaleDateString("en-IN", { dateStyle: "medium" })
+    : "";
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-100 flex justify-center px-4 py-10">
+    <div
+      className={
+        embedded
+          ? "flex justify-center px-4 py-8"
+          : "min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-100 flex justify-center px-4 py-10"
+      }
+    >
       <div className="w-full max-w-3xl space-y-6">
         <div className="bg-white rounded-3xl shadow-xl border border-gray-200 p-8">
           <h2 className="text-2xl font-bold text-gray-800 mb-1">{title}</h2>
-          <p className="text-gray-500 text-sm mb-6">Here is how you performed.</p>
+          <p className="text-gray-500 text-sm mb-6">
+            {report.role || date ? [report.role, date].filter(Boolean).join(" · ") : "Here is how you performed."}
+          </p>
 
           <div className="flex items-center gap-6 mb-8">
-            <div className="w-28 h-28 rounded-full border-8 border-emerald-500 flex flex-col items-center justify-center">
+            <div className="w-28 h-28 rounded-full border-8 border-emerald-500 flex flex-col items-center justify-center shrink-0">
               <span className="text-3xl font-bold text-emerald-600">{finalScore}</span>
               <span className="text-xs text-gray-400">out of 10</span>
             </div>
@@ -63,12 +79,20 @@ function Step3Report({ report }) {
             </div>
           )}
 
-          <button
-            onClick={() => navigate("/")}
-            className="bg-black text-white px-8 py-3 rounded-full hover:opacity-90 transition cursor-pointer"
-          >
-            Back to Home
-          </button>
+          <div className="flex flex-wrap gap-3">
+            <button
+              onClick={() => navigate(backTo)}
+              className="bg-black text-white px-8 py-3 rounded-full hover:opacity-90 transition cursor-pointer"
+            >
+              {backLabel}
+            </button>
+            <button
+              onClick={() => printHtml(buildReportHtml(report))}
+              className="border border-gray-300 text-gray-700 px-6 py-3 rounded-full hover:bg-gray-50 transition cursor-pointer"
+            >
+              Download PDF
+            </button>
+          </div>
         </div>
 
         <div className="bg-white rounded-3xl shadow-xl border border-gray-200 p-8 space-y-6">
@@ -93,6 +117,27 @@ function Step3Report({ report }) {
                   <p className="text-sm text-gray-700 mt-1">{q.followUp}</p>
                   {q.followUpFeedback && <p className="text-sm text-gray-500 mt-1">{q.followUpFeedback}</p>}
                 </div>
+              )}
+              {(q.answer || q.followUpAnswer) && (
+                <>
+                  <button
+                    onClick={() => setOpen({ ...open, [i]: !open[i] })}
+                    className="text-xs text-emerald-600 mt-3 cursor-pointer"
+                  >
+                    {open[i] ? "Hide my answer" : "Show my answer"}
+                  </button>
+                  {open[i] && (
+                    <div className="mt-2 bg-gray-50 rounded-xl p-3 text-sm text-gray-700 space-y-2">
+                      {q.answer && <p className="whitespace-pre-wrap">{q.answer}</p>}
+                      {q.followUpAnswer && (
+                        <p className="whitespace-pre-wrap border-t border-gray-200 pt-2">
+                          <span className="text-xs text-gray-400">Follow-up answer: </span>
+                          {q.followUpAnswer}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </>
               )}
             </div>
           ))}

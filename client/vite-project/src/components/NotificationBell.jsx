@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useSelector } from "react-redux";
 import axios from "axios";
 import { FaBell, FaFire, FaCode, FaCalendarAlt, FaBuilding, FaLayerGroup } from "react-icons/fa";
 import { ServerUrl } from "../config";
@@ -16,6 +17,8 @@ const ICONS = {
 // daily challenge not done, unfinished company rounds. They disappear once you act on them.
 function NotificationBell() {
   const navigate = useNavigate();
+  const { userData } = useSelector((state) => state.user);
+  const alertsOn = Boolean(userData?.settings?.browserAlerts);
   const [items, setItems] = useState([]);
   const [open, setOpen] = useState(false);
   const boxRef = useRef(null);
@@ -24,10 +27,25 @@ function NotificationBell() {
     try {
       const res = await axios.get(ServerUrl + "/api/notifications", { withCredentials: true });
       setItems(res.data);
+
+      // optional pop-up alerts (turned on in Settings). Each reminder is shown once per day.
+      if (alertsOn && typeof Notification !== "undefined" && Notification.permission === "granted") {
+        const day = new Date().toISOString().slice(0, 10);
+        res.data.forEach((n) => {
+          try {
+            const key = `alert-${n.id}-${day}`;
+            if (localStorage.getItem(key)) return;
+            localStorage.setItem(key, "1");
+            new Notification(n.title, { body: n.text });
+          } catch {
+            // notifications or storage are not available: skip quietly
+          }
+        });
+      }
     } catch {
       // a failed reminder check should never get in the way
     }
-  }, []);
+  }, [alertsOn]);
 
   useEffect(() => {
     const first = setTimeout(load, 0);

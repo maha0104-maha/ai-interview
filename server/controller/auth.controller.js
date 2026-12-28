@@ -4,7 +4,7 @@ import User from "../models/user.model.js";
 
 const isProd = process.env.NODE_ENV === "production";
 
-const cookieOptions = {
+export const cookieOptions = {
   httpOnly: true,
   secure: isProd, // true in production (HTTPS)
   sameSite: isProd ? "none" : "lax",

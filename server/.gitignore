@@ -2,3 +2,5 @@ node_modules
 .env
 public/*
 !public/.gitkeep
+.env.*
+!.env.example
